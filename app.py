@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 from typing import Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from customs_prosperity.access_token import get_dingtalk_access_token
@@ -27,6 +27,8 @@ CUSTOM_FORM_CODE = os.getenv("CUSTOM_FORM_CODE", "")
 CUSTOM_APP_TYPE = os.getenv("CUSTOM_APP_TYPE", "")
 CUSTOM_SYSTEM_TOKEN = os.getenv("CUSTOM_SYSTEM_TOKEN", "")
 DEFAULT_USER_ID = os.getenv("DINGTALK_USER_ID", "551848422")
+
+RUN_STATS_TOKEN = os.getenv("RUN_STATS_TOKEN", "")
 
 if not all([DINKTALK_APP_SECRET, PROJECT_INFO_FORM_CODE, CONTRACT_DETAIL_FORM_CODE, CUSTOM_FORM_CODE, CUSTOM_APP_TYPE, CUSTOM_SYSTEM_TOKEN]):
     # 你也可以改成启动时强制报错，这里先留着给你提醒
@@ -199,7 +201,11 @@ class RunStatsRequest(BaseModel):
 
 
 @app.get("/stats/run")
-def run_stats() -> Dict[str, Any]:
+def run_stats(token: str = Query(...)) -> Dict[str, Any]:
+
+    if not RUN_STATS_TOKEN or token != RUN_STATS_TOKEN:
+        raise HTTPException(status_code=403, detail="Forbidden")
+        
     month = current_month_shanghai()
     prev_month = month_shift(month, -1)
 
